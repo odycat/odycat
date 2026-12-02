@@ -11,7 +11,14 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # The requirement files give ranges, so CI already installs the newest
+  # release within them: a PR only when a release falls outside a range.
+  # "/" also covers docs/requirements.txt.
   - package-ecosystem: pip
-    directories: [/, /docs]
+    directory: /
+    versioning-strategy: increase-if-necessary
     schedule:
       interval: monthly
+    groups:
+      pip:
+        patterns: ["*"]

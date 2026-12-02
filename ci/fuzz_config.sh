@@ -9,7 +9,7 @@
 #                                     libclang-rt-dev on Debian) and libcjson-dev
 #   ci/fuzz_config.sh --replay FILE...    replay inputs (e.g. a crash file) with gcc
 #
-# A finding is left as crash-*, leak-* or timeout-* in the current directory.
+# A finding is left as crash-*, leak-*, timeout-* or oom-* in the current directory.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/engine/tests
