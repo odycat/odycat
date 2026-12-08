@@ -45,7 +45,79 @@ foreign_igh_files() {
              /lib/systemd/system/ethercat.service /etc/systemd/system/ethercat.service; do
         [ -e "$f" ] && printf '%s\n' "$f"
     done
-    foreign_igh_modules
+    {
+        foreign_igh_modules
+        # The rest of what IgH's `make modules_install` puts there (its examples).
+        find /lib/modules/*/ethercat -name '*.ko*' -type f 2>/dev/null || true
+    } | sort -u
+}
+
+# The refusal when an IgH installed by other means is found.
+foreign_igh_refusal() {
+    local broken='' keep=' Or use it as it is with --keep-igh.'
+    if ! modinfo ec_master >/dev/null 2>&1; then
+        broken=", and it has no ec_master module for the running kernel $(uname -r): it does not work as it is"
+        keep=''
+    fi
+    printf '%s' "an IgH master is already installed, not by this installer$broken. Replace it with --replace-igh: the installer saves its files in $STATE_DIR, removes them and installs IgH $IGH_VERSION; /etc/ethercat.conf stays.$keep Its files:
+$(foreign_igh_files | sed 's/^/   /')"
+}
+
+# --replace-igh: the IgH installed by other means saved in a tarball, then
+# removed. /etc/ethercat.conf stays (the bus card in it is kept); an older
+# layout's configuration in /usr/local/etc becomes /etc/ethercat.conf.
+replace_foreign_igh() {
+    local files=() f k m kernels='' backup
+    mapfile -t files < <(foreign_igh_files)
+    [ "${#files[@]}" -gt 0 ] || return 0
+    info "--replace-igh: the IgH installed by other means is saved, then removed (/etc/ethercat.conf stays):"
+    printf '     %s\n' "${files[@]}"
+    for f in "${files[@]}"; do
+        case $f in /lib/modules/*)
+            k=${f#/lib/modules/}; k=${k%%/*}
+            case " $kernels " in *" $k "*) ;; *) kernels="$kernels $k" ;; esac ;;
+        esac
+    done
+    for k in $kernels; do
+        [ -d "/lib/modules/$k/kernel" ] && [ ! -d "/lib/modules/$k/build" ] &&
+            warn "kernel $k has no headers installed: it is left without IgH modules (install linux-headers-$k and run the installer again to build them)"
+    done
+    [ "$DRY_RUN" = 1 ] || ask "Replace it?" || die "the IgH installed was not replaced: nothing changed"
+
+    backup=$STATE_DIR/igh-replaced-$(date -u +%Y%m%d-%H%M%S).tar.gz
+    run tar -czf "$backup" -C / "${files[@]#/}"
+    info "saved in $backup (to put it back: tar -xzf $backup -C /)"
+
+    if systemctl cat ethercat.service >/dev/null 2>&1; then
+        run systemctl disable --now -q ethercat.service || die "cannot stop ethercat.service"
+    fi
+    for m in $(lsmod | awk 'NR > 1 {print $1}' | grep -Ex "$IGH_MODULES" | grep -vx ec_master || true) ec_master; do
+        lsmod | awk '{print $1}' | grep -x "$m" >/dev/null || continue
+        run rmmod "$m" || die "cannot unload $m: stop what uses the master (an engine, a program of yours) and run the installer again"
+    done
+
+    if [ ! -f /etc/ethercat.conf ]; then
+        for f in /usr/local/etc/ethercat.conf /usr/local/etc/sysconfig/ethercat; do
+            [ -f "$f" ] || continue
+            run cp -p "$f" /etc/ethercat.conf
+            info "its configuration $f -> /etc/ethercat.conf"
+            break
+        done
+    fi
+    for f in "${files[@]}"; do
+        [ "$f" = /etc/ethercat.conf ] || run rm -f "$f"
+    done
+    for k in $kernels; do
+        [ -d "/lib/modules/$k/ethercat" ] && run find "/lib/modules/$k/ethercat" -depth -type d -empty -delete
+        if [ -d "/lib/modules/$k/kernel" ]; then
+            run depmod -a "$k"
+        elif [ "$DRY_RUN" = 0 ] && [ -z "$(find "/lib/modules/$k" -mindepth 1 ! -name 'modules.*' -print -quit)" ]; then
+            # A kernel removed before: dpkg left its directory for these modules.
+            rm -rf "/lib/modules/$k"
+            info "removed /lib/modules/$k (left behind by a kernel removed before)"
+        fi
+    done
+    run systemctl daemon-reload
 }
 
 igh_step() {
@@ -57,21 +129,20 @@ igh_step() {
         info "OdyCAT $ODYCAT_VERSION is tested with IgH $IGH_VERSION"
         return 0
     fi
+    local foreign=0
     if [ ! -f "$IGH_MARK" ] && { have ethercat || [ -n "$(foreign_igh_modules)" ]; }; then
-        die "an IgH master is already installed, not by this installer. Keep it with --keep-igh, or uninstall it first: \`make uninstall\` in its source tree, or remove these files by hand:
-$(foreign_igh_files | sed 's/^/   /')"
+        [ "$REPLACE_IGH" = 1 ] || die "$(foreign_igh_refusal)"
+        foreign=1
     fi
     local own
     own=$(modinfo -n ec_master 2>/dev/null || true)
     if [ -n "$own" ] && distro_module "$own"; then
         info "the kernel's own IgH $(modinfo -F version ec_master 2>/dev/null | awk '{print $1}') ($own) stays installed; IgH $IGH_VERSION through DKMS takes precedence"
     fi
-    # Marked as ours before anything is installed, so that a run stopped
-    # half-way (a module build that failed) can be run again.
-    [ -f "$IGH_MARK" ] || printf '# Being installed by the OdyCAT installer\n' |
-        write_file "$IGH_MARK" 0644
 
-    # Source: the pinned tag, checked against the pinned commit.
+    # Source: the pinned tag, checked against the pinned commit. Fetched
+    # before a --replace-igh removes anything: without the network the old
+    # IgH stays.
     if [ "$DRY_RUN" = 1 ] || [ ! -d "$IGH_SRC/.git" ] ||
        [ "$(git -C "$IGH_SRC" rev-parse HEAD 2>/dev/null)" != "$IGH_COMMIT" ]; then
         dkms status -m ethercat -v "$IGH_VERSION" 2>/dev/null | grep . >/dev/null &&
@@ -88,6 +159,12 @@ $(foreign_igh_files | sed 's/^/   /')"
     else
         info "source $IGH_SRC already at the pinned commit"
     fi
+
+    [ "$foreign" = 1 ] && replace_foreign_igh
+    # Marked as ours before anything is installed, so that a run stopped
+    # half-way (a module build that failed) can be run again.
+    [ -f "$IGH_MARK" ] || printf '# Being installed by the OdyCAT installer\n' |
+        write_file "$IGH_MARK" 0644
 
     # Userland, built in a copy so that the DKMS source stays clean.
     local conf_backup='' build

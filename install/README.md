@@ -18,6 +18,7 @@ sudo ./install.sh --nic enp3s0    # no question
 | `--build-engine` | Build the engine on this machine instead of downloading the release binary |
 | `--igh-only` | The IgH master and the bus card only, no engine |
 | `--keep-igh` | Use an IgH master installed before, not by this installer, as it is |
+| `--replace-igh` | Replace an IgH master installed before, not by this installer: its files are saved in `/var/lib/odycat-install/igh-replaced-<date>.tar.gz`, then removed; `/etc/ethercat.conf` stays, with its bus card |
 | `--rt` | Also install the distribution's real-time kernel (Debian; on Ubuntu it comes with Ubuntu Pro) |
 | `--yes` | Ask nothing; needs `--nic` when several cards qualify |
 | `--dry-run` | Print what would be done and change nothing |
@@ -32,7 +33,7 @@ done. The log is in `/var/log/odycat-install.log`, or in
 | Step | Changes |
 |---|---|
 | `10-packages.sh` | Installs build tools, DKMS, the kernel headers (of the running kernel, and the headers metapackage of each kernel metapackage, so later kernels get theirs), libcjson, python3-venv |
-| `20-igh.sh` | IgH at the version and commit pinned in `versions.env`: source in `/usr/src/ethercat-<version>`; kernel modules `ec_master` and `ec_generic` through DKMS; userland (`libethercat`, `ethercat`, `ethercatctl`, `/etc/ethercat.conf`) in `/usr/local`; `/etc/systemd/system/ethercat.service`. Refuses an IgH installed by other means (see `--keep-igh`); an IgH that comes with the distribution's kernel (Ubuntu's HWE kernels) stays, and the DKMS modules take precedence over it |
+| `20-igh.sh` | IgH at the version and commit pinned in `versions.env`: source in `/usr/src/ethercat-<version>`; kernel modules `ec_master` and `ec_generic` through DKMS; userland (`libethercat`, `ethercat`, `ethercatctl`, `/etc/ethercat.conf`) in `/usr/local`; `/etc/systemd/system/ethercat.service`. Refuses an IgH installed by other means (see `--keep-igh` and `--replace-igh`); an IgH that comes with the distribution's kernel (Ubuntu's HWE kernels) stays, and the DKMS modules take precedence over it |
 | `30-nic.sh` | `MASTER0_DEVICE` (the bus card's MAC address) and `DEVICE_MODULES="generic"` in `/etc/ethercat.conf`; the card left unmanaged by NetworkManager and systemd-networkd; a drop-in that sets the card up before the master starts; enables and starts `ethercat.service` |
 | `40-odycat.sh` | `/usr/local/bin/odycat` (the release binary, checked against the release's `SHA256SUMS`, or built with `--build-engine`); the `odycat` user and group, the udev rule for `/dev/EtherCAT*`, the `odycat@` service, the polkit rule, `/etc/odycat`; adds you to the `odycat` group |
 | `50-check.sh` | Checks the modules, the master and the engine; prints the next steps |

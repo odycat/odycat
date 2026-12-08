@@ -14,6 +14,7 @@
 #   --build-engine   build the engine here instead of downloading the release binary
 #   --igh-only       IgH and the bus card only, no engine
 #   --keep-igh       use the IgH already installed (not by this installer) as it is
+#   --replace-igh    replace that IgH: its files saved, then removed; ethercat.conf kept
 #   --rt             also install the distribution's real-time kernel (Debian)
 #   --yes            no questions (CI); needs --nic when several cards qualify
 #   --dry-run        print what would be done, change nothing
@@ -29,23 +30,25 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=versions.env
 . "$HERE/versions.env"
 
-NIC='' BUILD_ENGINE=0 IGH_ONLY=0 KEEP_IGH=0 WANT_RT=0 ASSUME_YES=0 DRY_RUN=0 UNSUPPORTED=0
+NIC='' BUILD_ENGINE=0 IGH_ONLY=0 KEEP_IGH=0 REPLACE_IGH=0 WANT_RT=0 ASSUME_YES=0 DRY_RUN=0 UNSUPPORTED=0
 while [ $# -gt 0 ]; do
     case $1 in
         --nic) NIC=${2:?--nic needs an interface name}; shift ;;
         --build-engine) BUILD_ENGINE=1 ;;
         --igh-only) IGH_ONLY=1 ;;
         --keep-igh) KEEP_IGH=1 ;;
+        --replace-igh) REPLACE_IGH=1 ;;
         --rt) WANT_RT=1 ;;
         --yes) ASSUME_YES=1 ;;
         --dry-run) DRY_RUN=1 ;;
         --unsupported) UNSUPPORTED=1 ;;
-        -h|--help) sed -n '5,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '5,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option $1 (see --help)" ;;
     esac
     shift
 done
-export NIC BUILD_ENGINE IGH_ONLY KEEP_IGH WANT_RT ASSUME_YES DRY_RUN
+export NIC BUILD_ENGINE IGH_ONLY KEEP_IGH REPLACE_IGH WANT_RT ASSUME_YES DRY_RUN
+[ "$KEEP_IGH" = 1 ] && [ "$REPLACE_IGH" = 1 ] && die "--keep-igh and --replace-igh exclude each other"
 
 [ "$(id -u)" = 0 ] || die "run it with sudo: sudo $0 $*"
 

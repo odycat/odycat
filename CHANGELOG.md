@@ -6,6 +6,25 @@ All notable changes to OdyCAT. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-08
+
+### Fixed
+
+- The installer could only refuse an IgH master installed by other means
+  (built by hand, for instance), and its advice, `make uninstall` in that
+  IgH's source tree, often could not be followed. `--replace-igh` now
+  replaces it: the installer saves its files in `/var/lib/odycat-install`,
+  removes them and installs its own; the bus card in `/etc/ethercat.conf` is
+  kept. When that IgH has no modules for the running kernel, the refusal
+  says so.
+
+### Changed
+
+- The cycle time and jitter page (`docs/realtime.md`) starts by explaining
+  the bus cycle, the free-run, SM-sync and DC-sync modes, and jitter, before
+  the tuning steps. The page is also in Spanish now.
+- The links in `README.es.md` lead to the Spanish documentation site.
+
 ## [1.2.0] - 2026-11-20
 
 ### Added

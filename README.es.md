@@ -78,7 +78,7 @@ sudo odycat busconfig.json
 .venv/bin/python -c "from odycat import Bus; b = Bus(); print('OP' if b.is_op else 'not OP', b.work_counter, '/', b.expected_wkc)"
 ```
 
-Cada paso se explica en [primeros pasos](docs/getting-started.md).
+Cada paso se explica en [primeros pasos](https://docs.odycat.org/es/stable/getting-started.html).
 
 ## Detalles de OdyCAT
 
@@ -97,14 +97,14 @@ Cada paso se explica en [primeros pasos](docs/getting-started.md).
 - **Señales y registros de eventos:** señales relacionadas con eventos de flancos, cambios de valor y esclavos que salen de
   OP.
 - **Pilas incluidas:** con clases de dispositivo listas para usar, con diferentes niveles de soporte por parte del proyecto, fabricantes y comunidad.
-  ([catálogo de dispositivos](docs/devices.md)).
+  ([catálogo de dispositivos](https://docs.odycat.org/es/stable/devices.html)).
 - **Soporte de seguridad:** cada release tiene un periodo de soporte
   publicado y una política de vulnerabilidades ([SECURITY.md](SECURITY.md));
   con una licencia comercial, la información de seguridad propia de OdyCAT
   para el expediente técnico de tu máquina (Reglamento de Ciberresiliencia de
   la UE).
 - **Despliega donde quieras:** x86-64 y ARM, desde PCs industriales fanless hasta sistemas SBC (Raspberry Pi, Orange Pi, Odroid, etc.). Ejecuta tus scripts directamente en el
-  sistema o en [contenedores](docs/containers.md).
+  sistema o en [contenedores](https://docs.odycat.org/es/stable/containers.html).
 - **OdyCAT es un framework de código abierto, desarrollado en la UE, como parte del ecosistema de software libre:** Explora, modifica, combina con otros proyectos, guarda el código que ejecutan tus máquinas. Aumenta la resiliencia de tu stack de robótica y automatización. 
 
 
@@ -119,8 +119,8 @@ Cada paso se explica en [primeros pasos](docs/getting-started.md).
 - **Bancos de pruebas y prototipos:** trabaja a un nivel más alto que el
   firmware, con dispositivos industriales desde el principio.
 
-Para más detalle, ver [uso previsto](docs/intended-use.md) y
-[entornos soportados](docs/compatibility.md).
+Para más detalle, ver [uso previsto](https://docs.odycat.org/es/stable/intended-use.html) y
+[entornos soportados](https://docs.odycat.org/es/stable/compatibility.html).
 
 ## ¿Cómo funciona?
 
@@ -131,8 +131,8 @@ escriben salidas en esta memoria con el paquete de Python `odycat`, sin interfer
 
 El ciclo de comunicación está a cargo del engine y sus capacidades dependen del hardware empleado y la carga del sistema. En general, las configuraciones por defecto tienen rendimiento suficiente para la mayoría de aplicaciones. 
 
-Si se requiere de una precisión mejorada y de mayor frecuencia de bus, existen opciones avanzadas detalladas en: [tiempo de ciclo y jitter](docs/realtime.md) y
-[uso previsto](docs/intended-use.md). 
+Si se requiere de una precisión mejorada y de mayor frecuencia de bus, existen opciones avanzadas detalladas en: [tiempo de ciclo y jitter](https://docs.odycat.org/es/stable/realtime.html) y
+[uso previsto](https://docs.odycat.org/es/stable/intended-use.html). 
 
 ```
  Python scripts  ⇄  shared memory  ⇄  odycat (C, real time)  ⇄  IgH master  ⇄  slaves
@@ -168,9 +168,9 @@ while True:
 
 ## Documentación
 
-Empieza por [primeros pasos](docs/getting-started.md) (instalar IgH y
+Empieza por [primeros pasos](https://docs.odycat.org/es/stable/getting-started.html) (instalar IgH y
 OdyCAT, una primera configuración, arrancar el engine). Todo lo demás está en
-el [índice de la documentación](docs/README.md).
+el [índice de la documentación](https://docs.odycat.org/es/stable/).
 
 ## Contacto
 

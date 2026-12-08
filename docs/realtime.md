@@ -1,14 +1,59 @@
 # Cycle time and jitter
 
-Ways to reduce bus-cycle jitter on a Linux PC. Many I/O setups and drives in
-free-run or with a longer DC Sync0 period may work without additional tuning.
-Measure under your actual load before choosing a cycle time or relying on a
-particular timing margin.
+An EtherCAT bus works by a continuous, periodic exchange of frames. That
+period is the bus cycle; the most common ones are 10 ms, 8 ms, 4 ms, 2 ms,
+1 ms, 500 µs, 250 µs and 125 µs. Other periods are possible, but outside the
+specification of many devices (at 125 µs, for example, many servo drives only
+accept the cyclic modes, CSP/CSV/CST).
 
-If you need a tighter cycle, or you see cycles skipped or devices dropping
-out of OP, this page describes how to tune the machine the engine runs on.
+A slave can keep time with the bus in several ways:
+
+- **Free-run**: the slave runs its own internal cycle, not synchronised with
+  the bus; it only needs frames to arrive before its watchdog expires
+  (typically 100 ms), or it puts its outputs in a safe state.
+- **SM-sync**: the exact time is set by the arrival of the EtherCAT frame.
+- **DC-sync**: the master and the slaves' internal clocks are kept in step,
+  so that every slave knows the common time precisely and where it stands in
+  it (for synchronised axes, cams, high-frequency tracking, etc.).
+
+Every application has a cycle that is enough for it: a bus at 2 ms or 1 ms
+should cover the vast majority. A longer cycle can help on large networks
+with many EtherCAT devices; a shorter one benefits synchronised motion.
+Measure under your actual load before choosing a cycle time or relying on a
+particular timing margin. Note: shortening the cycle to "capture" signals of
+some frequency, such as encoders, PWM or other edge detection, is usually a
+bad idea: use an EtherCAT device made for it, which captures the signal and
+gives the data to the bus without depending on its cycle.
+
+A cycle therefore has two parameters: its period, and how far each cycle
+strays from its intended time, the jitter. In OdyCAT the engine is a process
+the kernel wakes up every cycle with a timer. The jitter is the delay with
+which the operating system wakes it up, and it depends on the load, on
+interrupts and on how the kernel is set up: that is what the steps on this
+page tune.
+
+Like the cycle time, the cycle's determinism only has to be enough for the
+application. If the application is mostly I/O, frequency inverters, or servo
+drives in point-to-point or velocity mode, a 4 ms cycle may be enough: the
+whole EtherCAT network gets a command every 4 ms, and a one-off delay of
+1 ms should not break anything (free-run).
+
+Some slaves also need stricter synchronisation, for their internal
+computation or to keep the timing of their actions and measurements. That
+does not mean a shorter cycle, but less tolerance for a cycle that comes off
+its intended time. In DC-sync above all, the cycle must repeat on time, or the
+machine stops. Jitter problems show up as faults that are hard to track down: the
+machine "works", except that every 1 or 100 hours, at random, a slave goes
+into a synchronisation error (see "What a late cycle does" below).
+
+This page shows how to reduce bus-cycle jitter on the Linux machine the
+engine runs on: read it if you need a tighter cycle, or see cycles skipped
+or devices dropping out of OP.
 
 ## Is scheduling your problem?
+
+Before changing the cycle time or blaming jitter, use this table to see where
+the problem comes from:
 
 | What you see | Likely cause | Where to look |
 |---|---|---|
